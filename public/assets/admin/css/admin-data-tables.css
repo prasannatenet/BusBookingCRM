@@ -1,0 +1,499 @@
+/* Shared table and filter styling for admin listings. */
+:root {
+    --blue-600: #34745d;
+    --blue-700: #285d49;
+    --bs-primary: #34745d;
+    --bs-primary-rgb: 52, 116, 93;
+    --bs-link-color: #34745d;
+    --bs-link-hover-color: #285d49;
+}
+
+.admin-content .btn-primary,
+.admin-content .btn-primary:focus-visible {
+    border-color: #34745d;
+    color: #fff;
+    background: #34745d;
+}
+
+.admin-content .btn-primary:hover {
+    border-color: #285d49;
+    color: #fff;
+    background: #285d49;
+}
+
+.admin-content .btn-outline-primary {
+    border-color: #6f9a7e;
+    color: #34745d;
+}
+
+.admin-content .btn-outline-primary:hover,
+.admin-content .btn-outline-primary:focus-visible {
+    border-color: #34745d;
+    color: #fff;
+    background: #34745d;
+}
+
+.admin-content .text-primary,
+.admin-content .link-primary {
+    color: #34745d !important;
+}
+
+.admin-content .form-check-input:checked,
+.admin-content input[type="checkbox"],
+.admin-content input[type="radio"] {
+    accent-color: #34745d;
+}
+
+.admin-content .form-check-input:checked {
+    border-color: #34745d;
+    background-color: #34745d;
+}
+
+.admin-content .form-control:focus,
+.admin-content .form-select:focus {
+    border-color: #79a78a;
+    box-shadow: 0 0 0 3px rgb(79 133 98 / 12%);
+}
+
+.admin-content .tour-step.active {
+    border-color: #b8d0be;
+    color: #285d49;
+    background: #edf4ee;
+}
+
+.admin-content .tour-step.active span {
+    color: #fff;
+    background: #34745d;
+}
+
+.admin-content .tour-bus-option:has(input:checked),
+.admin-content .tour-bus-card:has(input:checked) {
+    border-color: #8fb49a;
+    background: #edf4ee;
+}
+
+.admin-content .tour-step-panel .form-control:focus,
+.admin-content .tour-step-panel .form-select:focus {
+    border-color: #79a78a;
+    box-shadow: 0 0 0 3px rgb(79 133 98 / 12%);
+}
+
+.admin-content .amenity-selector-option.is-selected,
+.admin-content .amenity-icon-option.active {
+    border-color: #a9c8b0;
+    color: #2f684e;
+    background: #edf4ee;
+}
+
+.admin-content .amenity-selector-option > input,
+.admin-content .amenity-icon-option input {
+    accent-color: #34745d;
+}
+
+.admin-content .bus-driver-marker.selected,
+.admin-content .bus-exit-marker.selected {
+    outline-color: #548168;
+    color: #34745d;
+    background: #eaf3ed;
+}
+
+.admin-content .bus-floor-plan.placing-toilet .bus-toilet-placeholder {
+    border-color: #79a78a;
+    color: #34745d;
+    background: #edf4ee;
+}
+
+.payment-page {
+    --payment-accent: #34745d;
+    --payment-accent-strong: #285d49;
+    --payment-accent-soft: #eaf3ed;
+    --payment-accent-border: #d6e6d9;
+}
+
+.payment-page .payment-primary {
+    border-color: #34745d !important;
+    color: #fff !important;
+    background: #34745d !important;
+}
+
+.payment-page .payment-primary:hover {
+    border-color: #285d49 !important;
+    background: #285d49 !important;
+}
+
+.payment-page .payment-provider-chip.is-ready {
+    border-color: #d6e6d9;
+    color: #285d49;
+    background: #eaf3ed;
+}
+
+.payment-page .payment-summary-icon,
+.payment-empty-icon {
+    color: #34745d;
+    background: #eaf3ed;
+}
+
+.admin-content .amenity-status.status-active {
+    color: #34745d;
+    background: #eaf3ed;
+}
+
+.admin-content .amenity-selector-icon,
+.admin-content .amenity-icon-preview {
+    color: #53665a;
+}
+
+.admin-content .tour-fare-total {
+    color: #34745d !important;
+}
+
+.admin-content .wizard-step.active,
+.admin-content .wizard-step.complete {
+    color: #34745d;
+}
+
+.admin-content .wizard-step.active > span,
+.admin-content .wizard-step.complete > span {
+    border-color: #34745d;
+    color: #fff;
+    background: #34745d;
+}
+
+.admin-content .form-icon-blue,
+.admin-content .form-icon-violet,
+.admin-content .form-icon-orange,
+.admin-content .form-icon-cyan {
+    color: #39745a;
+    background: #eaf3ed;
+}
+
+.admin-content .bus-category-label,
+.admin-content .bus-type-chip {
+    color: #4b6d58;
+    background: #edf3ee;
+}
+
+.admin-content .bus-action-button:hover {
+    color: #2f684e;
+    background: #eaf3ed;
+}
+
+.admin-content .amenity-detail-symbol {
+    border-color: #deeadf;
+    color: #39745a;
+    background: #eff5ef;
+}
+
+.admin-content .amenity-module-badges span {
+    color: #52665a;
+    background: #edf3ee;
+}
+
+.admin-content .amenity-icon-option.active {
+    border-color: #a9c8b0;
+    color: #2f684e;
+    background: #edf4ee;
+}
+
+.admin-content .payment-filter-panel input:focus,
+.admin-content .payment-filter-panel select:focus,
+.admin-content .provider-field input:focus,
+.admin-content .provider-field select:focus {
+    border-color: #79a78a;
+    box-shadow: 0 0 0 3px rgb(79 133 98 / 12%);
+}
+
+.admin-content .amenity-icon-option.active,
+.admin-content .amenity-selector-option.is-selected {
+    box-shadow: 0 0 0 2px rgb(79 133 98 / 8%);
+}
+.admin-content .table-responsive,
+.admin-content .payment-table-scroll,
+.admin-content .amenity-table-scroll,
+.admin-content .admin-table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    scrollbar-color: #b9c8bd #f2f5f2;
+    scrollbar-width: thin;
+}
+
+.admin-content .admin-table-wrap,
+.admin-content .payment-panel,
+.admin-content .amenity-table-panel,
+.admin-content .bus-list-panel {
+    overflow: hidden;
+    border: 1px solid #e3eae4;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgb(33 57 43 / 4%);
+}
+
+.admin-content .table,
+.admin-content .admin-table,
+.admin-content .payment-provider-list-table,
+.admin-content .payment-table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #4c5c52;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.admin-content .table thead th,
+.admin-content .admin-table thead th,
+.admin-content .payment-provider-list-table thead th,
+.admin-content .payment-table thead th {
+    padding: 13px 15px;
+    border-top: 0;
+    border-bottom: 1px solid #e4ebe5;
+    color: #65756a;
+    background: #f3f6f3;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .55px;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-content .table tbody td,
+.admin-content .admin-table tbody td,
+.admin-content .payment-provider-list-table tbody td,
+.admin-content .payment-table tbody td {
+    padding: 13px 15px;
+    border-bottom: 1px solid #edf1ed;
+    color: #4d5c52;
+    background: #fff;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.admin-content .table tbody tr:last-child td,
+.admin-content .admin-table tbody tr:last-child td,
+.admin-content .payment-provider-list-table tbody tr:last-child td,
+.admin-content .payment-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-content .table tbody tr:hover td,
+.admin-content .admin-table tbody tr:hover td,
+.admin-content .payment-provider-list-table tbody tr:hover td,
+.admin-content .payment-table tbody tr:hover td {
+    background: #f9fbf9;
+}
+
+.admin-content .table thead th a,
+.admin-content .admin-table a,
+.admin-content .table tbody td a {
+    color: #34745d;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.admin-content .table thead th a:hover,
+.admin-content .admin-table a:hover,
+.admin-content .table tbody td a:hover {
+    color: #245e49;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.admin-content .table code,
+.admin-content .admin-table code {
+    color: #53665a;
+}
+
+.admin-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    border: 1px solid #e3eae4;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgb(33 57 43 / 3%);
+}
+
+.admin-filter-bar > * {
+    min-width: 0;
+}
+
+.admin-filter-bar:not(.card) > input,
+.admin-filter-bar:not(.card) > select,
+.admin-filter-bar:not(.card) > .form-control,
+.admin-filter-bar:not(.card) > .form-select {
+    min-height: 41px;
+    flex: 1 1 145px;
+    padding: 8px 11px;
+    border: 1px solid #dce5de;
+    border-radius: 9px;
+    color: #405248;
+    background-color: #fff;
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.admin-filter-bar input::placeholder {
+    color: #96a39a;
+}
+
+.admin-filter-bar input:focus,
+.admin-filter-bar select:focus,
+.admin-filter-bar .form-control:focus,
+.admin-filter-bar .form-select:focus {
+    border-color: #79a78a;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgb(79 133 98 / 12%);
+}
+
+.admin-filter-bar .bus-search-field,
+.admin-filter-bar .amenity-search {
+    min-width: min(240px, 100%);
+    flex: 1 1 240px;
+}
+
+.admin-filter-bar .bus-search-field input,
+.admin-filter-bar .amenity-search .form-control {
+    min-height: 41px;
+    border-color: #dce5de;
+    border-radius: 9px;
+    color: #405248;
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.admin-filter-bar .bus-search-field input {
+    padding-left: 35px;
+}
+
+.admin-filter-bar .form-select,
+.admin-filter-bar select {
+    min-height: 41px;
+    border-color: #dce5de;
+    border-radius: 9px;
+    color: #405248;
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.admin-filter-bar .btn-primary,
+.admin-filter-bar .payment-primary,
+.admin-filter-bar .bus-filter-button,
+.admin-filter-bar .admin-button {
+    display: inline-flex;
+    min-height: 41px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border: 1px solid #34745d !important;
+    border-radius: 9px;
+    color: #fff !important;
+    background: #34745d !important;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: none !important;
+}
+
+.admin-filter-bar .btn-primary:hover,
+.admin-filter-bar .payment-primary:hover,
+.admin-filter-bar .bus-filter-button:hover,
+.admin-filter-bar .admin-button:hover {
+    border-color: #285d49 !important;
+    background: #285d49 !important;
+}
+
+.admin-filter-bar .bus-clear-filter,
+.admin-filter-bar .btn-outline-secondary {
+    color: #53665a;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.admin-filter-bar.card {
+    display: block;
+    padding: 16px;
+}
+
+.admin-filter-bar.card > .row {
+    margin: 0;
+}
+
+.admin-filter-bar.card .form-label {
+    margin-bottom: 6px;
+    color: #607065;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.admin-filter-bar.card .form-control,
+.admin-filter-bar.card .form-select {
+    min-height: 41px;
+    border-color: #dce5de;
+    border-radius: 9px;
+    color: #405248;
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.admin-content .pagination {
+    gap: 4px;
+    margin-top: 14px;
+}
+
+.admin-content .pagination .page-link {
+    min-width: 34px;
+    border-color: #e0e8e1;
+    border-radius: 8px;
+    color: #4f6859;
+    text-align: center;
+}
+
+.admin-content .pagination .active > .page-link {
+    border-color: #34745d;
+    color: #fff;
+    background: #34745d;
+}
+
+@media (max-width: 767.98px) {
+    .admin-filter-bar:not(.card) > input,
+    .admin-filter-bar:not(.card) > select,
+    .admin-filter-bar:not(.card) > .form-control,
+    .admin-filter-bar:not(.card) > .form-select {
+        flex: 1 1 155px;
+    }
+
+    .admin-filter-bar .bus-search-field,
+    .admin-filter-bar .amenity-search {
+        flex-basis: 100%;
+    }
+
+    .admin-content .table thead th,
+    .admin-content .table tbody td,
+    .admin-content .admin-table thead th,
+    .admin-content .admin-table tbody td,
+    .admin-content .payment-provider-list-table thead th,
+    .admin-content .payment-provider-list-table tbody td,
+    .admin-content .payment-table thead th,
+    .admin-content .payment-table tbody td {
+        padding: 11px 12px;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .admin-filter-bar:not(.card) > input,
+    .admin-filter-bar:not(.card) > select,
+    .admin-filter-bar:not(.card) > .form-control,
+    .admin-filter-bar:not(.card) > .form-select,
+    .admin-filter-bar:not(.card) > button {
+        flex-basis: 100%;
+        width: 100%;
+    }
+}

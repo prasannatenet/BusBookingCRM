@@ -1,0 +1,338 @@
+/* Bus Management module styles */
+.bus-list-panel {
+    overflow: hidden;
+}
+
+.module-page-heading {
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.module-page-heading h2 {
+    margin: 6px 0 8px;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.module-page-heading p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.module-primary-button,
+.module-secondary-button,
+.bus-filter-button {
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.bus-filter-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+}
+
+.bus-search-field {
+    position: relative;
+    display: flex;
+    min-width: 200px;
+    flex: 1;
+    align-items: center;
+}
+
+.bus-search-field input,
+.bus-filter-form .form-select {
+    min-height: 44px;
+    border-color: #e2e8f0;
+    border-radius: 9px;
+    color: #405069;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.bus-search-field input {
+    width: 100%;
+    padding-left: 34px;
+}
+
+.bus-search-field > i {
+    position: absolute;
+    left: 12px;
+    z-index: 1;
+    color: #9aa5b4;
+}
+
+.bus-table {
+    min-width: 1120px;
+    margin: 0;
+}
+
+.bus-table thead th {
+    padding: 14px 12px;
+    border-bottom: 1px solid #edf0f5;
+    color: #8490a2;
+    background: #fafbfd;
+    font-size: 11px;
+    font-weight: 720;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bus-table tbody td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #f0f2f6;
+    color: #526178;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.bus-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.bus-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 168px;
+}
+
+.bus-identity-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bus-identity-copy a {
+    color: #34445d;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bus-identity-copy small,
+.capacity-subvalue {
+    color: #919cad;
+    font-size: 11px;
+}
+
+.capacity-value {
+    display: block;
+    color: #46566e;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.capacity-subvalue {
+    display: block;
+    margin-top: 4px;
+    white-space: nowrap;
+}
+
+.bus-category-label,
+.bus-type-chip {
+    display: inline-flex;
+    padding: 5px 9px;
+    border-radius: 20px;
+    color: #526a9a;
+    background: #f0f4fc;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.assigned-staff {
+    display: block;
+    max-width: 140px;
+    overflow: hidden;
+    color: #526178;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bus-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.bus-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+.bus-actions form,
+.bus-actions button {
+    margin: 0;
+}
+
+.bus-action-button {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    color: #728096;
+    background: transparent;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.bus-action-button:hover {
+    color: #315fc5;
+    background: #edf3ff;
+}
+
+.bus-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.bus-form-section {
+    padding: 24px;
+}
+
+.bus-form-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 22px;
+}
+
+.bus-form-section-heading h3 {
+    margin: 0 0 4px;
+    color: #34445c;
+    font-size: 15px;
+    font-weight: 720;
+}
+
+.bus-form-section-heading p {
+    margin: 0;
+    color: #8b97a8;
+    font-size: 11px;
+}
+
+.bus-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 18px;
+}
+
+.bus-form-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+}
+
+.bus-form-field > span,
+.bus-form-field > legend,
+.bus-form-field > label,
+.bus-form-label {
+    color: #4b5a71;
+    font-size: 12px;
+    font-weight: 670;
+}
+
+.bus-form-field .form-control,
+.bus-form-field .form-select,
+.layout-editor-toolbar .form-control,
+.layout-editor-toolbar .form-select,
+.layout-template-save .form-control,
+.layout-duplicate-form .form-select {
+    min-height: 44px;
+    border-color: #e2e8f0;
+    border-radius: 9px;
+    color: #405069;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.bus-form-field textarea.form-control {
+    min-height: 92px;
+}
+
+.bus-form-field .field-hint,
+.field-hint {
+    color: #919cad;
+    font-size: 11px;
+}
+
+.bus-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px;
+    font-size: 13px;
+}
+
+@media (max-width: 991.98px) {
+    .bus-filter-form {
+        flex-wrap: wrap;
+    }
+
+    .bus-search-field {
+        flex-basis: 100%;
+    }
+
+    .bus-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .module-page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 18px;
+    }
+
+    .module-page-heading h2 {
+        font-size: 22px;
+    }
+
+    .module-page-heading p {
+        font-size: 13px;
+    }
+
+    .bus-filter-form {
+        padding: 12px;
+    }
+
+    .bus-form-section {
+        padding: 18px;
+    }
+
+    .bus-filter-form .form-control,
+    .bus-filter-form .form-select,
+    .bus-form-field .form-control,
+    .bus-form-field .form-select {
+        font-size: 16px;
+    }
+
+    .bus-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

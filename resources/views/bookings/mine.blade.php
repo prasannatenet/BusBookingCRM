@@ -1,0 +1,3 @@
+@extends('layouts.public')
+@section('title', 'My bookings')
+@section('content')<section class="booking-page"><h1>My bookings</h1>@forelse ($bookings as $booking)<article class="booking-row"><div><strong>{{ $booking->booking_reference }}</strong><p>{{ $booking->tour->tour_name }} · {{ $booking->tour->departure_date->format('d M Y') }} · {{ $booking->passengers->pluck('seat_number_snapshot')->join(', ') }}</p></div><span>{{ \Illuminate\Support\Str::headline($booking->booking_status) }}</span><strong>₹{{ number_format((float) $booking->total_amount, 2) }}</strong><span>{{ \Illuminate\Support\Str::headline($booking->payment_status) }}</span></article>@empty<p>No bookings yet.</p>@endforelse{{ $bookings->links() }}</section>@endsection
