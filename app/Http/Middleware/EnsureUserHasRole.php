@@ -25,6 +25,10 @@ class EnsureUserHasRole
             abort(403);
         }
 
+        if ($role->slug === 'agent' && $request->user()?->agent?->status !== 'active') {
+            abort(403);
+        }
+
         return $next($request);
     }
 }

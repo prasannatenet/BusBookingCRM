@@ -41,6 +41,11 @@
                 @endif
                 @yield('content')
             </main>
+
+            <footer class="admin-dashboard-footer" aria-label="Dashboard footer">
+                <span>Powered by</span>
+                <img src="{{ asset('assets/img/TENETi.COM-2024-Logo (1).webp') }}" alt="TENETi.COM" loading="lazy">
+            </footer>
         </div>
     </div>
     <script src="{{ asset('assets/admin/js/admin.js') }}" defer></script>

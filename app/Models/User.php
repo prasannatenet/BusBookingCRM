@@ -53,4 +53,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(Driver::class);
     }
+
+    public function agent(): HasOne
+    {
+        return $this->hasOne(Agent::class);
+    }
 }

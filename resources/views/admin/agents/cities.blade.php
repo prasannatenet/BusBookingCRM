@@ -1,0 +1,6 @@
+@extends('admin.layouts.app')
+@section('title', 'Agent Cities')
+@section('page-title', 'Agent City Assignments')
+@section('content')
+<div class="row g-4"><div class="col-lg-4"><form class="card border-0 shadow-sm" method="POST" action="{{ route('admin.agents.cities.store') }}"><div class="card-body"><h2 class="h5">Add City</h2>@csrf<div class="mb-3"><label class="form-label">City</label><input class="form-control" name="name" required></div><div class="mb-3"><label class="form-label">State</label><input class="form-control" name="state"></div><button class="btn btn-primary">Save City</button></div></form><p class="small text-muted mt-2">Use these cities in agent forms to assign one or more operating locations.</p></div><div class="col-lg-8"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>City</th><th>State</th><th>Agents</th><th></th></tr></thead><tbody>@forelse($cities as $city)<tr><td>{{ $city->name }}</td><td>{{ $city->state ?? '—' }}</td><td>{{ $city->agents_count }}</td><td class="text-end"><a href="{{ route('admin.agents.index', ['search' => $city->name]) }}">View agents</a></td></tr>@empty<tr><td colspan="4" class="text-center py-4">No cities yet.</td></tr>@endforelse</tbody></table></div></div></div></div>
+@endsection

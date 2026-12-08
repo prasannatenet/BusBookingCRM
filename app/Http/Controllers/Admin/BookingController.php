@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Agent;
 use App\Models\Booking;
 use App\Models\Tour;
 use App\Services\BookingService;
@@ -16,14 +17,14 @@ class BookingController extends Controller
 
     public function index(Request $request): View
     {
-        $query = Booking::query()->with(['tour.bus', 'passengers', 'payments'])->when($request->filled('search'), fn ($q) => $q->where(fn ($q) => $q->where('booking_reference', 'like', '%'.$request->search.'%')->orWhere('customer_name', 'like', '%'.$request->search.'%')->orWhere('customer_phone', 'like', '%'.$request->search.'%')))->when($request->filled('tour_id'), fn ($q) => $q->where('tour_id', $request->integer('tour_id')))->when($request->filled('status'), fn ($q) => $q->where('booking_status', $request->status))->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->payment_status))->when($request->filled('date_from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))->when($request->filled('date_to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))->latest();
+        $query = Booking::query()->with(['tour.bus', 'passengers', 'payments', 'agent'])->when($request->filled('search'), fn ($q) => $q->where(fn ($q) => $q->where('booking_reference', 'like', '%'.$request->search.'%')->orWhere('customer_name', 'like', '%'.$request->search.'%')->orWhere('customer_phone', 'like', '%'.$request->search.'%')))->when($request->filled('agent_id'), fn ($q) => $q->where('agent_id', $request->integer('agent_id')))->when($request->filled('tour_id'), fn ($q) => $q->where('tour_id', $request->integer('tour_id')))->when($request->filled('status'), fn ($q) => $q->where('booking_status', $request->status))->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->payment_status))->when($request->filled('date_from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))->when($request->filled('date_to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))->latest();
 
-        return view('admin.bookings.index', ['bookings' => $query->paginate(20)->withQueryString(), 'tours' => Tour::query()->orderByDesc('departure_date')->get(['id', 'tour_name']), 'statuses' => Booking::query()->distinct()->orderBy('booking_status')->pluck('booking_status')]);
+        return view('admin.bookings.index', ['bookings' => $query->paginate(20)->withQueryString(), 'tours' => Tour::query()->orderByDesc('departure_date')->get(['id', 'tour_name']), 'statuses' => Booking::query()->distinct()->orderBy('booking_status')->pluck('booking_status'), 'agents' => Agent::query()->orderBy('full_name')->get(['id', 'full_name', 'agent_code'])]);
     }
 
     public function show(Booking $booking): View
     {
-        return view('admin.bookings.show', ['booking' => $booking->load(['tour.bus', 'passengers.seat', 'payments', 'cancellations'])]);
+        return view('admin.bookings.show', ['booking' => $booking->load(['tour.bus', 'passengers.seat', 'payments', 'cancellations', 'agent', 'creator', 'agentCommission'])]);
     }
 
     public function create(): View

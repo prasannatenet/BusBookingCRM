@@ -6,8 +6,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['booking_reference', 'user_id', 'tour_id', 'customer_name', 'customer_email', 'customer_phone', 'alternate_phone', 'boarding_point_id', 'dropping_point_id', 'booking_status', 'payment_status', 'subtotal', 'tax_amount', 'convenience_fee', 'discount_amount', 'total_amount', 'amount_due_at_booking', 'currency', 'booking_source', 'notes', 'access_token_hash', 'confirmed_at', 'cancelled_at'])]
+#[Fillable(['booking_reference', 'user_id', 'tour_id', 'customer_name', 'customer_email', 'customer_phone', 'alternate_phone', 'boarding_point_id', 'dropping_point_id', 'booking_status', 'payment_status', 'subtotal', 'tax_amount', 'convenience_fee', 'discount_amount', 'total_amount', 'amount_due_at_booking', 'currency', 'booking_source', 'notes', 'access_token_hash', 'confirmed_at', 'cancelled_at', 'agent_id', 'created_by_user_id', 'booking_city_id'])]
 class Booking extends Model
 {
     protected $table = 'booking_records';
@@ -60,5 +61,25 @@ class Booking extends Model
     public function emailLogs(): HasMany
     {
         return $this->hasMany(EmailLog::class);
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
+    }
+
+    public function agentCommission(): HasOne
+    {
+        return $this->hasOne(AgentCommission::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function bookingCity(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'booking_city_id');
     }
 }

@@ -31,7 +31,6 @@ class DriverManagementTest extends TestCase
 
     public function test_driver_login_and_dashboard_only_show_own_tours(): void
     {
-        Role::query()->where('slug', 'driver')->update(['is_active' => true]);
         $driver = $this->driverWithAccount('driver@example.com');
         $other = $this->driverWithAccount('other@example.com', 'Other Driver');
         $bus = Bus::factory()->create(['status' => 'active']);
@@ -40,7 +39,7 @@ class DriverManagementTest extends TestCase
 
         $this->post(route('driver.login.submit'), ['email' => $driver->email, 'password' => 'Driver-Pass-1234'])
             ->assertRedirect(route('driver.dashboard'));
-        $this->get(route('driver.dashboard'))->assertOk()->assertSee($assigned->tour_name)->assertDontSee($unrelated->tour_name);
+        $this->get(route('driver.dashboard'))->assertOk()->assertSee('admin-shell')->assertSee('statistics-grid')->assertSee($assigned->tour_name)->assertDontSee($unrelated->tour_name);
         $this->get(route('driver.tours.show', $unrelated))->assertNotFound();
     }
 
@@ -66,8 +65,8 @@ class DriverManagementTest extends TestCase
         $tour = $this->tour(Bus::factory()->create(['status' => 'active']), $driver->user_id, 'TR-DRIVER-STATUS');
         $tour->update(['driver_trip_status' => 'ready_for_departure']);
 
-        $this->actingAs($driver->user)->post(route('driver.tours.status', $tour), ['action' => 'ready'])->assertSessionHasNoErrors();
-        $this->assertSame('ready_for_departure', $tour->fresh()->driver_trip_status);
+        $this->actingAs($driver->user)->post(route('driver.tours.status', $tour), ['action' => 'start'])->assertSessionHasNoErrors();
+        $this->assertSame('in_progress', $tour->fresh()->driver_trip_status);
     }
 
     private function admin(): User

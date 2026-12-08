@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('availability_status')->default('unavailable');
             $table->string('reason')->nullable();
             $table->timestamps();
-            $table->index(['driver_id', 'start_datetime', 'end_datetime']);
+            $table->index(['driver_id', 'start_datetime', 'end_datetime'], 'driver_availability_period_idx');
         });
     }
 

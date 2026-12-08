@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AgentController;
 use App\Http\Controllers\Admin\AmenityCategoryController;
 use App\Http\Controllers\Admin\AmenityController;
 use App\Http\Controllers\Admin\Auth\LoginController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\Admin\PaymentTransactionController;
 use App\Http\Controllers\Admin\PaymentWebhookLogController;
 use App\Http\Controllers\Admin\SeatLayoutController;
 use App\Http\Controllers\Admin\TourController;
+use App\Http\Controllers\Agent\Auth\LoginController as AgentLoginController;
+use App\Http\Controllers\Agent\DashboardController as AgentDashboardController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Driver\Auth\LoginController as DriverLoginController;
 use App\Http\Controllers\Driver\DashboardController as DriverDashboardController;
@@ -53,6 +56,21 @@ Route::prefix('driver')->name('driver.')->group(function (): void {
     });
 });
 
+Route::prefix('agent')->name('agent.')->group(function (): void {
+    Route::get('/login', [AgentLoginController::class, 'create'])->name('login');
+    Route::post('/login', [AgentLoginController::class, 'store'])->middleware('throttle:10,1')->name('login.submit');
+    Route::middleware(['auth', 'role:agent'])->group(function (): void {
+        Route::post('/logout', [AgentLoginController::class, 'destroy'])->name('logout');
+        Route::get('/dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/bookings', [AgentDashboardController::class, 'bookings'])->name('bookings.index');
+        Route::get('/bookings/create', [AgentDashboardController::class, 'createBooking'])->name('bookings.create');
+        Route::post('/bookings', [AgentDashboardController::class, 'storeBooking'])->middleware('throttle:10,1')->name('bookings.store');
+        Route::get('/tours', [AgentDashboardController::class, 'tours'])->name('tours.index');
+        Route::get('/commissions', [AgentDashboardController::class, 'commissions'])->name('commissions.index');
+        Route::get('/cities', [AgentDashboardController::class, 'cities'])->name('cities.index');
+    });
+});
+
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.submit');
@@ -65,6 +83,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         ->name('dashboard');
 
     Route::middleware(['auth', 'role:admin'])->group(function (): void {
+        Route::get('/agents', [AgentController::class, 'index'])->name('agents.index');
+        Route::get('/agents/cities', [AgentController::class, 'cities'])->name('agents.cities');
+        Route::post('/agents/cities', [AgentController::class, 'storeCity'])->name('agents.cities.store');
+        Route::get('/agents/create', [AgentController::class, 'create'])->name('agents.create');
+        Route::post('/agents', [AgentController::class, 'store'])->name('agents.store');
+        Route::get('/agents/{agent}/edit', [AgentController::class, 'edit'])->name('agents.edit');
+        Route::put('/agents/{agent}', [AgentController::class, 'update'])->name('agents.update');
+        Route::get('/agents/{agent}/bookings', [AgentController::class, 'bookings'])->name('agents.bookings');
         Route::get('/company-profile', [CompanyProfileController::class, 'edit'])->name('company-profile.edit');
         Route::put('/company-profile', [CompanyProfileController::class, 'update'])->name('company-profile.update');
         Route::get('/email-management', [EmailManagementController::class, 'dashboard'])->name('email-management.index');

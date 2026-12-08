@@ -142,6 +142,14 @@
                 <a class="sidebar-sub-link {{ request()->routeIs('admin.drivers.reports') ? 'active' : '' }}" href="{{ route('admin.drivers.reports') }}"><i class="bi bi-bar-chart"></i><span>Driver Reports</span></a>
             </div>
         </div>
+        <div class="sidebar-group {{ request()->routeIs('admin.agents.*') ? 'open' : '' }}" data-sidebar-dropdown>
+            <button class="sidebar-link sidebar-dropdown-toggle {{ request()->routeIs('admin.agents.*') ? 'active' : '' }}" type="button" aria-expanded="{{ request()->routeIs('admin.agents.*') ? 'true' : 'false' }}" aria-controls="agentManagementMenu" data-sidebar-dropdown-toggle><i class="bi bi-person-badge" aria-hidden="true"></i><span class="sidebar-link-label">Agent Management</span><i class="bi bi-chevron-down sidebar-dropdown-chevron" aria-hidden="true"></i></button>
+            <div class="sidebar-submenu" id="agentManagementMenu">
+                <a class="sidebar-sub-link" href="{{ route('admin.agents.index') }}"><i class="bi bi-list-ul"></i><span>All Agents</span></a>
+                <a class="sidebar-sub-link" href="{{ route('admin.agents.create') }}"><i class="bi bi-plus-lg"></i><span>Add New Agent</span></a>
+                <a class="sidebar-sub-link" href="{{ route('admin.agents.cities') }}"><i class="bi bi-geo-alt"></i><span>City Assignments</span></a>
+            </div>
+        </div>
         <a class="sidebar-link {{ request()->routeIs('admin.company-profile.*') ? 'active' : '' }}" href="{{ route('admin.company-profile.edit') }}">
             <i class="bi bi-gear" aria-hidden="true"></i>
             <span class="sidebar-link-label">Company Profile</span>
