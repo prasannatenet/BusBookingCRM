@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaymentGateway;
+use App\Models\PaymentWebhookLog;
 use App\Payments\Managers\PaymentGatewayManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,14 @@ class PaymentGatewayController extends Controller
         $this->save($request, $payment_gateway);
 
         return back()->with('success', 'Gateway configuration updated.');
+    }
+
+    public function destroy(PaymentGateway $payment_gateway): RedirectResponse
+    {
+        PaymentWebhookLog::query()->where('payment_gateway_id', $payment_gateway->id)->update(['payment_gateway_id' => null]);
+        $payment_gateway->delete();
+
+        return redirect()->route('admin.payment-gateways.index')->with('success', 'Payment provider deleted. Existing transaction history has been retained.');
     }
 
     public function toggle(PaymentGateway $payment_gateway): RedirectResponse

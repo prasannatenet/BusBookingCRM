@@ -4,12 +4,16 @@
 
 @section('content')
     <section class="public-hero">
-        <span class="public-eyebrow">YOUR NEXT JOURNEY STARTS HERE</span>
-        <h1>Explore upcoming tours</h1>
-        <p>Browse published journeys, check what is included, and find the trip that suits you. No login is needed to explore.</p>
+        <div class="public-hero-copy"><span class="public-eyebrow">TRAVEL COMFORTABLY · ARRIVE READY</span>
+            <h1>Your next journey<br><span>starts here.</span></h1>
+            <p>Find your route, choose your travel date, and book your seat with confidence. Explore upcoming trips and transparent fares.</p>
+            <a class="public-hero-cta" href="#find-your-journey">Find your trip <i class="bi bi-arrow-down-right" aria-hidden="true"></i></a>
+            <div class="public-hero-points"><span><i class="bi bi-check-circle-fill"></i> Simple booking</span><span><i class="bi bi-check-circle-fill"></i> Clear seat availability</span><span><i class="bi bi-check-circle-fill"></i> Secure payments</span></div>
+        </div>
+        <div class="public-hero-art" aria-hidden="true"><span class="hero-sun"></span><span class="hero-road"></span><i class="bi bi-bus-front-fill"></i><span class="hero-route-pin pin-one"><i class="bi bi-geo-alt-fill"></i></span><span class="hero-route-pin pin-two"><i class="bi bi-geo-alt-fill"></i></span></div>
     </section>
 
-    <section class="public-tour-section" aria-labelledby="upcoming-tours-heading">
+    <section class="public-tour-section" id="find-your-journey" aria-labelledby="upcoming-tours-heading">
         <form class="tour-search-panel" method="get" action="{{ route('tours.index') }}" role="search" aria-label="Filter tours">
             <div class="tour-search-heading">
                 <div><span class="public-eyebrow">FIND YOUR JOURNEY</span><h2>Search and filter</h2></div>

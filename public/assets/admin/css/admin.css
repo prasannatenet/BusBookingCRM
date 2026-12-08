@@ -4915,6 +4915,148 @@ body {
     color: #34745d;
 }
 
+.tour-seat-layout-panel {
+    padding: 1rem;
+    border: 1px solid #e4e9e6;
+    border-radius: 12px;
+    background: #fbfcfb;
+}
+
+.tour-seat-layout-panel > summary {
+    color: #315a49;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tour-seat-deck {
+    margin-top: 1rem;
+}
+
+.tour-seat-layout-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-top: .65rem;
+}
+
+.tour-seat-chip {
+    display: flex;
+    min-width: 76px;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+    padding: .45rem .6rem;
+    border: 1px solid;
+    border-radius: 8px;
+}
+
+.tour-seat-chip small {
+    font-size: .68rem;
+}
+
+.tour-seat-chip.is-booked {
+    color: #8a413b;
+    border-color: #e7c6c1;
+    background: #fbefed;
+}
+
+.tour-seat-chip.is-available {
+    color: #34745d;
+    border-color: #c6ded1;
+    background: #eff7f2;
+}
+
+.tour-booking-details {
+    overflow: hidden;
+}
+
+.tour-booking-summary {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 1fr) minmax(140px, .6fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.tour-booking-summary::-webkit-details-marker {
+    display: none;
+}
+
+.tour-summary-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    color: #34745d;
+    background: #eaf3ed;
+    font-size: 1.2rem;
+}
+
+.tour-summary-main,
+.tour-summary-bus {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+}
+
+.tour-summary-main strong {
+    color: #273b32;
+    font-size: 1rem;
+}
+
+.tour-summary-main small,
+.tour-summary-bus small {
+    color: #76837b;
+}
+
+.tour-summary-bus strong {
+    color: #364a3f;
+}
+
+.tour-summary-action {
+    color: #34745d;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tour-summary-action i {
+    display: inline-block;
+    margin-left: .25rem;
+    transition: transform .2s ease;
+}
+
+.tour-booking-details[open] .tour-summary-action i {
+    transform: rotate(180deg);
+}
+
+.tour-booking-expanded {
+    padding: 0 1.25rem 1.25rem;
+}
+
+@media (max-width: 640px) {
+    .tour-booking-summary {
+        grid-template-columns: auto 1fr auto;
+        gap: .7rem;
+        padding: .9rem;
+    }
+
+    .tour-summary-bus {
+        grid-column: 2;
+    }
+
+    .tour-summary-action {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+
+    .tour-booking-expanded {
+        padding: 0 .9rem .9rem;
+    }
+}
+
 .status-success {
     color: #34745d;
     background: #eaf3ed;

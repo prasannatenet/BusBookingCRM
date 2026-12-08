@@ -112,7 +112,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/email-logs', [EmailManagementController::class, 'logs'])->name('email-logs.index');
         Route::get('/email-logs/{emailLog}', [EmailManagementController::class, 'showLog'])->name('email-logs.show');
         Route::post('/email-logs/{emailLog}/retry', [EmailManagementController::class, 'retryLog'])->name('email-logs.retry');
-        Route::resource('payment-gateways', PaymentGatewayController::class)->except(['show', 'destroy']);
+        Route::resource('payment-gateways', PaymentGatewayController::class)->except(['show']);
         Route::post('/payment-gateways/{payment_gateway}/toggle', [PaymentGatewayController::class, 'toggle'])->name('payment-gateways.toggle');
         Route::post('/payment-gateways/{payment_gateway}/default', [PaymentGatewayController::class, 'makeDefault'])->name('payment-gateways.default');
         Route::post('/payment-gateways/{payment_gateway}/test', [PaymentGatewayController::class, 'test'])->name('payment-gateways.test');

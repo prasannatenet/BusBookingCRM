@@ -32,7 +32,7 @@ class SendTourReminders extends Command
 
         Tour::query()->whereDate('departure_date', '>=', $windowStart->toDateString())->whereDate('departure_date', '<=', $windowEnd->toDateString())->with(['bookings' => function ($query): void {
             $query->where('booking_status', 'confirmed')->where(function ($query): void {
-                $query->where('payment_status', 'paid')->orWhere('booking_source', 'admin');
+                $query->whereIn('payment_status', ['paid', 'partial', 'pending']);
             })->with(['tour', 'passengers', 'payments', 'boardingPoint', 'droppingPoint', 'cancellations']);
         }])->chunkById(100, function ($tours) use ($windowStart, $windowEnd, $timezone, $notifications, &$queued): void {
             foreach ($tours as $tour) {

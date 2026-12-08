@@ -21,6 +21,7 @@
             <nav aria-label="Main navigation">
                 <a href="{{ route('tours.index') }}">Explore tours</a>
                 @auth<a href="{{ route('bookings.mine') }}">My bookings</a>@endauth
+                <a class="public-nav-cta" href="{{ route('tours.index') }}#find-your-journey">Book a trip</a>
             </nav>
         </div>
     </header>

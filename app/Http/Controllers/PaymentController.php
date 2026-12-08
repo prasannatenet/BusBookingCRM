@@ -13,6 +13,7 @@ use App\Services\PaymentSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -25,8 +26,11 @@ class PaymentController extends Controller
     public function checkout(Request $request, string $booking): View
     {
         $record = $this->authorizedBooking($request, $booking);
-        abort_unless($record->booking_status === 'awaiting_payment' && $record->payment_status !== 'paid', 409, 'This booking is not awaiting payment.');
-        $available = PaymentGateway::query()->where('is_active', true)->whereJsonContains('supported_currencies', $record->currency)->orderByDesc('is_default')->orderBy('display_order')->get()->filter(fn (PaymentGateway $gateway) => $this->gateways->implemented($gateway->driver));
+        abort_unless($this->payableAmount($record) > 0, 409, 'This booking has no amount due.');
+        abort_unless($record->booking_status !== 'confirmed' || now()->lt($this->departureAt($record)), 409, 'The remaining balance can only be paid before the tour departs.');
+        $available = PaymentGateway::query()->where('is_active', true)->whereJsonContains('supported_currencies', $record->currency)
+            ->when($request->filled('gateway_id'), fn ($query) => $query->whereKey($request->integer('gateway_id')))
+            ->orderByDesc('is_default')->orderBy('display_order')->get()->filter(fn (PaymentGateway $gateway) => $this->gateways->implemented($gateway->driver));
         $available = $available->filter(fn (PaymentGateway $gateway) => $gateway->is_default || ! $available->contains(fn (PaymentGateway $other) => $other->is_default))->values();
 
         return view('bookings.payment', ['booking' => $record, 'gateways' => $available, 'accessKey' => $request->query('key')]);
@@ -36,19 +40,25 @@ class PaymentController extends Controller
     {
         $record = $this->authorizedBooking($request, $booking);
         $data = $request->validate(['gateway_id' => ['required', 'integer', 'exists:payment_gateways,id']]);
-        abort_unless($record->booking_status === 'awaiting_payment' && $record->payment_status !== 'paid', 409);
+        $amountDue = $this->payableAmount($record);
+        abort_unless($amountDue > 0, 409);
+        abort_unless($record->booking_status !== 'confirmed' || now()->lt($this->departureAt($record)), 409, 'The remaining balance can only be paid before the tour departs.');
         $gateway = PaymentGateway::query()->whereKey($data['gateway_id'])->where('is_active', true)->firstOrFail();
         abort_unless(in_array($record->currency, $gateway->supported_currencies ?? [], true), 422, 'This gateway does not support the booking currency.');
         abort_unless($this->gateways->implemented($gateway->driver), 422, 'This provider is not yet available for online payments.');
-        $seatIds = $record->passengers()->pluck('tour_seat_inventory_id');
-        $validSeatHolds = SeatLock::query()->where('tour_id', $record->tour_id)->whereIn('tour_seat_inventory_id', $seatIds)->where('expires_at', '>', now())->count();
-        abort_unless($validSeatHolds === $seatIds->count(), 409, 'The seat hold expired. Please select seats and book again.');
-        $payment = BookingPayment::query()->whereBelongsTo($record)->whereIn('payment_status', ['pending', 'failed'])->latest()->first();
+        if ($record->booking_status === 'awaiting_payment') {
+            $seatIds = $record->passengers()->pluck('tour_seat_inventory_id');
+            $validSeatHolds = SeatLock::query()->where('tour_id', $record->tour_id)->whereIn('tour_seat_inventory_id', $seatIds)->where('expires_at', '>', now())->count();
+            abort_unless($validSeatHolds === $seatIds->count(), 409, 'The seat hold expired. Please select seats and book again.');
+        }
+        abort_if(BookingPayment::query()->whereBelongsTo($record)->where('payment_status', 'processing')->exists(), 409, 'A payment for this booking is already in progress.');
+        $method = $record->booking_status === 'awaiting_payment' ? 'online_deposit' : 'online_balance';
+        $payment = BookingPayment::query()->whereBelongsTo($record)->whereIn('payment_status', ['pending', 'failed'])->where('amount', $amountDue)->latest()->first();
         if (! $payment) {
-            $payment = $record->payments()->create(['payment_reference' => 'PAY-'.Str::upper(Str::random(12)), 'amount' => $record->amount_due_at_booking, 'amount_due_at_booking' => $record->amount_due_at_booking, 'currency' => $record->currency, 'gateway' => $gateway->slug, 'payment_method' => 'online_deposit', 'payment_status' => 'pending']);
+            $payment = $record->payments()->create(['payment_reference' => 'PAY-'.Str::upper(Str::random(12)), 'amount' => $amountDue, 'amount_due_at_booking' => $amountDue, 'currency' => $record->currency, 'gateway' => $gateway->slug, 'payment_method' => $method, 'payment_status' => 'pending']);
         }
         abort_if(! $payment, 409, 'No payable transaction is available for this booking.');
-        $payment->update(['payment_gateway_id' => $gateway->id, 'gateway' => $gateway->slug, 'payment_method' => 'online_deposit', 'amount' => $record->amount_due_at_booking, 'currency' => $record->currency, 'payment_status' => 'processing', 'gateway_response' => null, 'failure_reason' => null]);
+        $payment->update(['payment_gateway_id' => $gateway->id, 'gateway' => $gateway->slug, 'payment_method' => $method, 'amount' => $amountDue, 'amount_due_at_booking' => $amountDue, 'currency' => $record->currency, 'payment_status' => 'processing', 'gateway_response' => null, 'failure_reason' => null]);
 
         $accessKey = (string) $request->query('key', '');
         $driver = $this->gateways->driver($gateway);
@@ -87,7 +97,11 @@ class PaymentController extends Controller
         }
         $result = $this->settlement->succeed($payment, $driver->paymentId($data), ['verification' => 'checkout_signature']);
 
-        return redirect()->route('bookings.show', ['booking' => $record->booking_reference, 'key' => $request->query('key')])->with($result ? 'success' : 'payment_review', $result ? 'Payment verified and booking confirmed.' : 'Payment succeeded after the seat hold changed. Please contact support; the payment has been recorded for review.');
+        $message = $result
+            ? ($record->booking_source === 'agent' ? 'Advance payment verified and sent to the admin for booking confirmation.' : 'Payment verified and booking confirmed.')
+            : 'Payment succeeded after the seat hold changed. Please contact support; the payment has been recorded for review.';
+
+        return redirect()->route('bookings.show', ['booking' => $record->booking_reference, 'key' => $request->query('key')])->with($result ? 'success' : 'payment_review', $message);
     }
 
     public function returnFromProvider(Request $request, string $booking): RedirectResponse
@@ -106,7 +120,11 @@ class PaymentController extends Controller
             if ($driver->verifyCheckout($payment->paymentGateway, $payload)) {
                 $result = $this->settlement->succeed($payment, $driver->paymentId($payload), ['verification' => 'provider_return']);
 
-                return redirect()->route('bookings.show', ['booking' => $record->booking_reference, 'key' => $request->query('key')])->with($result ? 'success' : 'payment_review', $result ? 'Payment verified and booking confirmed.' : 'Payment succeeded after the seat hold changed. Please contact support.');
+                $message = $result
+                    ? ($record->booking_source === 'agent' ? 'Advance payment verified and sent to the admin for booking confirmation.' : 'Payment verified and booking confirmed.')
+                    : 'Payment succeeded after the seat hold changed. Please contact support.';
+
+                return redirect()->route('bookings.show', ['booking' => $record->booking_reference, 'key' => $request->query('key')])->with($result ? 'success' : 'payment_review', $message);
             }
         } catch (Throwable $exception) {
             report($exception);
@@ -184,5 +202,25 @@ class PaymentController extends Controller
         abort_unless($authorized, 403);
 
         return $booking;
+    }
+
+    private function payableAmount(Booking $booking): float
+    {
+        if ($booking->booking_status === 'awaiting_payment' && $booking->payment_status !== 'paid') {
+            return (float) $booking->amount_due_at_booking;
+        }
+
+        if ($booking->booking_status === 'confirmed' && in_array($booking->payment_status, ['partial', 'pending'], true)) {
+            return $booking->amountRemaining();
+        }
+
+        return 0;
+    }
+
+    private function departureAt(Booking $booking): Carbon
+    {
+        $tour = $booking->tour;
+
+        return $tour->departure_date->copy()->setTimeFromTimeString((string) $tour->departure_time);
     }
 }

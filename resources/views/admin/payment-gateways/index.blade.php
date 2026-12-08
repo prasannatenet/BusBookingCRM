@@ -27,6 +27,7 @@
                             <td><div class="payment-provider-row-actions">
                                 <form method="post" action="{{ route('admin.payment-gateways.toggle', $gateway) }}">@csrf<button type="submit" class="payment-provider-icon-action" aria-label="{{ $gateway->is_active ? 'Deactivate' : 'Activate' }} {{ $gateway->name }}" title="{{ $gateway->is_active ? 'Deactivate' : 'Activate' }}"><i class="bi bi-toggle-{{ $gateway->is_active ? 'on' : 'off' }}"></i></button></form>
                                 <a class="payment-provider-icon-action" href="{{ route('admin.payment-gateways.edit', $gateway) }}" aria-label="Edit {{ $gateway->name }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{{ route('admin.payment-gateways.destroy', $gateway) }}" onsubmit="return confirm('Delete the {{ addslashes($gateway->name) }} payment provider? Existing transaction history will be retained.');">@csrf @method('DELETE')<button type="submit" class="payment-provider-icon-action text-danger" aria-label="Delete {{ $gateway->name }}" title="Delete"><i class="bi bi-trash"></i></button></form>
                             </div></td>
                         </tr>
                     @empty

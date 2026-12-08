@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\PaymentGateway;
 use App\Models\Tour;
+use App\Payments\Managers\PaymentGatewayManager;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -48,18 +51,55 @@ class DashboardController extends Controller
         return view('agent.bookings.index', compact('bookings'));
     }
 
-    public function createBooking(Request $request): View
+    public function createBooking(Request $request, PaymentGatewayManager $gatewayManager): View
     {
         $agent = $request->user()->agent()->with('cities')->firstOrFail();
         $cityNames = $agent->cities->pluck('name');
-        $tours = Tour::query()->with(['seatInventories', 'stops'])->where('status', 'published')->whereDate('journey_date', '>=', today())
+        $tours = Tour::query()->with(['seatInventories' => fn ($query) => $query->orderBy('deck_number')->orderBy('seat_number'), 'stops', 'pricingRules'])->where('status', 'published')->whereDate('journey_date', '>=', today())
             ->where(fn ($query) => $query->whereIn('source', $cityNames)->orWhereIn('destination', $cityNames)->orWhereHas('stops', fn ($stops) => $stops->whereIn('stop_name', $cityNames)))
             ->orderBy('journey_date')->get();
 
-        return view('agent.bookings.create', compact('agent', 'tours'));
+        $tourData = $tours->map(fn (Tour $tour): array => [
+            'id' => $tour->id,
+            'basePrice' => (float) $tour->base_price,
+            'depositPercentage' => (float) $tour->online_payment_percentage,
+            'currency' => strtoupper((string) ($tour->currency ?? 'INR')),
+            'seats' => $tour->seatInventories->values()->map(fn ($seat, int $index): array => [
+                'id' => $seat->id,
+                'number' => $seat->seat_number,
+                'type' => $seat->seat_type,
+                'price' => $seat->price ?? $tour->base_price,
+                'availability' => $seat->availability_status,
+                'deck' => $seat->deck_number,
+                'row' => (int) data_get($seat->layout_snapshot, 'row', intdiv($index, 4) + 1),
+                'column' => (int) data_get($seat->layout_snapshot, 'column', ($index % 4) + 1),
+                'layout' => $seat->layout_snapshot,
+                'pricingCategory' => $seat->pricing_category,
+            ])->values(),
+            'pricingRules' => $tour->pricingRules->map(fn ($rule): array => [
+                'boarding' => $rule->boarding_stop_id,
+                'dropping' => $rule->dropping_stop_id,
+                'seatType' => $rule->seat_type,
+                'seatNumber' => $rule->seat_number,
+                'pricingCategory' => $rule->pricing_category,
+                'price' => (float) $rule->price,
+            ])->all(),
+            'stops' => $tour->stops->map(fn ($stop): array => [
+                'id' => $stop->id,
+                'name' => $stop->stop_name,
+                'pickup' => $stop->pickup_enabled,
+                'drop' => $stop->drop_enabled,
+            ])->values(),
+        ])->values();
+
+        $paymentGateways = PaymentGateway::query()->where('is_active', true)->whereJsonContains('supported_currencies', 'INR')
+            ->orderByDesc('is_default')->orderBy('display_order')->get()
+            ->filter(fn (PaymentGateway $gateway): bool => $gatewayManager->implemented($gateway->driver))->values();
+
+        return view('agent.bookings.create', compact('agent', 'tours', 'tourData', 'paymentGateways'));
     }
 
-    public function storeBooking(Request $request, BookingService $bookingService): RedirectResponse
+    public function storeBooking(Request $request, BookingService $bookingService, PaymentGatewayManager $gatewayManager): RedirectResponse
     {
         $data = $request->validate([
             'tour_id' => ['required', 'integer', 'exists:tours,id'], 'booking_city_id' => ['required', 'integer', 'exists:cities,id'],
@@ -67,7 +107,8 @@ class DashboardController extends Controller
             'customer_name' => ['required', 'string', 'max:120'], 'customer_email' => ['required', 'email', 'max:190'], 'customer_phone' => ['required', 'string', 'max:30'], 'alternate_phone' => ['nullable', 'string', 'max:30'],
             'passenger_names' => ['required', 'array'], 'passenger_names.*' => ['required', 'string', 'max:120'], 'ages' => ['required', 'array'], 'ages.*' => ['required', 'integer', 'min:1', 'max:120'], 'genders' => ['required', 'array'], 'genders.*' => ['required', 'in:male,female,other'],
             'boarding_point_id' => ['nullable', 'integer'], 'dropping_point_id' => ['nullable', 'integer'],
-            'payment_method' => ['required', 'in:cash,upi,bank_transfer,card,pay_at_counter,pending'],
+            'payment_gateway_id' => ['required', 'integer', 'exists:payment_gateways,id'],
+            'advance_payment_confirmed' => ['accepted'],
         ]);
         $agent = $request->user()->agent()->with('cities')->firstOrFail();
         $city = $agent->cities->firstWhere('id', (int) $data['booking_city_id']);
@@ -75,6 +116,9 @@ class DashboardController extends Controller
             abort(403);
         }
         $tour = Tour::query()->with('stops')->where('status', 'published')->whereDate('journey_date', '>=', today())->findOrFail($data['tour_id']);
+        $paymentGateway = PaymentGateway::query()->whereKey($data['payment_gateway_id'])->where('is_active', true)->firstOrFail();
+        abort_unless(in_array($tour->currency ?? 'INR', $paymentGateway->supported_currencies ?? [], true), 422, 'The selected payment provider does not support this tour currency.');
+        abort_unless($gatewayManager->implemented($paymentGateway->driver), 422, 'The selected payment provider is not available for online payments.');
         $hasAssignedOrigin = $tour->source === $city->name || $tour->stops->contains(fn ($stop) => $stop->stop_name === $city->name && $stop->pickup_enabled);
         if (! $hasAssignedOrigin) {
             throw ValidationException::withMessages(['booking_city_id' => 'This tour does not start from the selected assigned city.']);
@@ -95,8 +139,6 @@ class DashboardController extends Controller
         }
         $booking = $bookingService->createBooking($tour, [...$data, 'passengers' => $passengers], $sessionKey, $request->user()->id, 'agent');
         $booking->update(['agent_id' => $agent->id, 'created_by_user_id' => $request->user()->id, 'booking_city_id' => $city->id]);
-        $bookingService->recordOfflinePayment($booking, $data['payment_method']);
-
         DB::transaction(function () use ($agent, $booking): void {
             $setting = $agent->commissionSettings()->where('is_active', true)->latest()->first();
             if ($setting === null) {
@@ -116,7 +158,11 @@ class DashboardController extends Controller
             ]);
         });
 
-        return redirect()->route('agent.bookings.index')->with('success', 'Booking created. Payment is pending authorized confirmation.');
+        return redirect()->route('payments.checkout', [
+            'booking' => $booking->booking_reference,
+            'key' => Crypt::encryptString($sessionKey),
+            'gateway_id' => $paymentGateway->id,
+        ])->with('success', 'Pay the booking advance now. The booking will wait for admin confirmation after payment.');
     }
 
     public function tours(Request $request): View

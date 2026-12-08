@@ -97,7 +97,7 @@ class SendDynamicEmailJob implements ShouldQueue
         }
 
         if ($log->email_type === 'booking_confirmed' || $log->email_type === 'tour_reminder') {
-            return $booking->booking_status === 'confirmed' && ($booking->payment_status === 'paid' || $booking->booking_source === 'admin')
+            return $booking->booking_status === 'confirmed' && in_array($booking->payment_status, ['paid', 'partial', 'pending'], true)
                 && ($log->email_type !== 'tour_reminder' || ($booking->tour()->whereDate('departure_date', '>=', today())->exists()));
         }
         if ($log->email_type === 'payment_failed') {

@@ -23,7 +23,7 @@ class EmailNotificationService
     public function bookingConfirmed(Booking $booking): ?EmailLog
     {
         $booking->refresh();
-        if ($booking->booking_status !== 'confirmed' || ($booking->payment_status !== 'paid' && $booking->booking_source !== 'admin')) {
+        if ($booking->booking_status !== 'confirmed' || ! in_array($booking->payment_status, ['paid', 'partial', 'pending'], true)) {
             return null;
         }
 
@@ -105,7 +105,7 @@ class EmailNotificationService
 
     public function queueReminder(Booking $booking): ?EmailLog
     {
-        if ($booking->booking_status !== 'confirmed' || ($booking->payment_status !== 'paid' && $booking->booking_source !== 'admin')) {
+        if ($booking->booking_status !== 'confirmed' || ! in_array($booking->payment_status, ['paid', 'partial', 'pending'], true)) {
             return null;
         }
 

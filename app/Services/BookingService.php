@@ -128,18 +128,9 @@ class BookingService
         DB::transaction(function () use ($booking, $method): void {
             $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
             if ($booking->booking_status === 'confirmed') {
-                if ($method === 'cash') {
-                    $booking->payments()->latest()->first()?->update(['payment_method' => 'cash', 'payment_status' => 'paid', 'paid_at' => now()]);
-                    $booking->update(['payment_status' => 'paid']);
-
-                    return;
-                }
-                $booking->payments()->latest()->first()?->update(['payment_method' => $method, 'payment_status' => 'paid', 'paid_at' => now()]);
-                $booking->update(['payment_status' => 'paid']);
-
-                return;
+                throw ValidationException::withMessages(['booking' => 'Record a confirmed booking balance using the remaining payment action.']);
             }
-            if (! in_array($booking->booking_status, ['awaiting_payment', 'confirmed'], true)) {
+            if ($booking->booking_status !== 'awaiting_payment') {
                 throw ValidationException::withMessages(['booking' => 'This booking can no longer be confirmed.']);
             }
             $passengers = $booking->passengers()->lockForUpdate()->get();
@@ -152,9 +143,81 @@ class BookingService
                 $seat->update(['availability_status' => 'booked']);
                 $lock->delete();
             }
-            $booking->update(['booking_status' => 'confirmed', 'payment_status' => 'pending', 'confirmed_at' => now()]);
-            $booking->payments()->latest()->first()?->update(['payment_method' => $method, 'payment_status' => 'pending', 'paid_at' => null]);
+            $depositAmount = (float) $booking->amount_due_at_booking;
+            if ($depositAmount <= 0 || $depositAmount > (float) $booking->total_amount) {
+                throw ValidationException::withMessages(['booking' => 'The configured booking advance is invalid.']);
+            }
+            $payment = $booking->payments()->where('payment_status', 'pending')->latest()->firstOrFail();
+            $payment->update(['amount' => $depositAmount, 'payment_method' => $method, 'payment_status' => 'paid', 'paid_at' => now(), 'gateway' => 'offline']);
+            $booking->update([
+                'booking_status' => 'confirmed',
+                'payment_status' => $depositAmount >= (float) $booking->total_amount ? 'paid' : 'partial',
+                'confirmed_at' => now(),
+            ]);
             $this->afterCommitNotification($booking->id, 'bookingConfirmed');
+        });
+    }
+
+    public function confirmAgentDepositPayment(Booking $booking): float
+    {
+        return DB::transaction(function () use ($booking): float {
+            $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            if ($booking->booking_source !== 'agent' || $booking->booking_status !== 'awaiting_admin_confirmation') {
+                throw ValidationException::withMessages(['booking' => 'This booking is not awaiting agent deposit confirmation.']);
+            }
+
+            $payment = $booking->payments()->where('payment_status', 'paid')->latest()->firstOrFail();
+            $depositAmount = (float) $booking->amount_due_at_booking;
+            if (! $payment->payment_gateway_id || (float) $payment->amount !== $depositAmount || $depositAmount <= 0 || $depositAmount > (float) $booking->total_amount) {
+                throw ValidationException::withMessages(['booking' => 'The agent deposit amount does not match the required booking advance.']);
+            }
+
+            $paidAmount = (float) $booking->payments()->where('payment_status', 'paid')->sum('amount');
+            $booking->update([
+                'booking_status' => 'confirmed',
+                'payment_status' => $paidAmount >= (float) $booking->total_amount ? 'paid' : 'partial',
+                'confirmed_at' => now(),
+            ]);
+            $this->afterCommitNotification($booking->id, 'bookingConfirmed');
+
+            return $depositAmount;
+        });
+    }
+
+    public function recordRemainingBalancePayment(Booking $booking, string $method, ?string $transactionReference = null): float
+    {
+        return DB::transaction(function () use ($booking, $method, $transactionReference): float {
+            $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            if ($booking->booking_status !== 'confirmed' || in_array($booking->payment_status, ['refunded', 'refund_pending'], true)) {
+                throw ValidationException::withMessages(['booking' => 'Only confirmed bookings with an outstanding balance can receive a payment.']);
+            }
+            $tour = $booking->tour()->firstOrFail();
+            $departureAt = $tour->departure_date->copy()->setTimeFromTimeString((string) $tour->departure_time);
+            if (now()->greaterThanOrEqualTo($departureAt)) {
+                throw ValidationException::withMessages(['booking' => 'The remaining balance must be received before the tour departs.']);
+            }
+
+            $paidAmount = (float) $booking->payments()->where('payment_status', 'paid')->sum('amount');
+            $remainingAmount = max(0, round((float) $booking->total_amount - $paidAmount, 2));
+            if ($remainingAmount <= 0) {
+                throw ValidationException::withMessages(['booking' => 'This booking has no remaining balance.']);
+            }
+
+            $booking->payments()->create([
+                'payment_reference' => 'PAY-'.Str::upper(Str::random(12)),
+                'transaction_id' => $transactionReference,
+                'amount' => $remainingAmount,
+                'amount_due_at_booking' => 0,
+                'currency' => $booking->currency,
+                'gateway' => 'offline',
+                'payment_method' => $method,
+                'payment_status' => 'paid',
+                'paid_at' => now(),
+            ]);
+            $paidAfter = $paidAmount + $remainingAmount;
+            $booking->update(['payment_status' => $paidAfter >= (float) $booking->total_amount ? 'paid' : 'partial']);
+
+            return $remainingAmount;
         });
     }
 
@@ -227,9 +290,10 @@ class BookingService
                 foreach ($booking->passengers as $passenger) {
                     TourSeatInventory::query()->whereKey($passenger->tour_seat_inventory_id)->where('availability_status', 'booked')->update(['availability_status' => 'available']);
                 }
-                $booking->update(['booking_status' => 'cancelled', 'payment_status' => $booking->payment_status === 'paid' ? 'refund_pending' : $booking->payment_status, 'cancelled_at' => now()]);
-                if ($booking->payment_status === 'paid') {
-                    $cancellation->update(['refund_amount' => $booking->total_amount]);
+                $paidAmount = (float) $booking->payments()->where('payment_status', 'paid')->sum('amount');
+                $booking->update(['booking_status' => 'cancelled', 'payment_status' => $paidAmount > 0 ? 'refund_pending' : $booking->payment_status, 'cancelled_at' => now()]);
+                if ($paidAmount > 0) {
+                    $cancellation->update(['refund_amount' => $paidAmount]);
                 }
                 $this->afterCommitCancellation($booking->id, $cancellation->id);
             } else {
@@ -249,8 +313,9 @@ class BookingService
             foreach ($booking->passengers as $passenger) {
                 TourSeatInventory::query()->whereKey($passenger->tour_seat_inventory_id)->where('availability_status', 'booked')->update(['availability_status' => 'available']);
             }
-            $cancellation->update(['cancellation_status' => 'approved', 'admin_notes' => $adminNotes, 'approved_at' => now(), 'refund_amount' => $booking->payment_status === 'paid' ? $booking->total_amount : 0]);
-            $booking->update(['booking_status' => 'cancelled', 'payment_status' => $booking->payment_status === 'paid' ? 'refund_pending' : $booking->payment_status, 'cancelled_at' => now()]);
+            $paidAmount = (float) $booking->payments()->where('payment_status', 'paid')->sum('amount');
+            $cancellation->update(['cancellation_status' => 'approved', 'admin_notes' => $adminNotes, 'approved_at' => now(), 'refund_amount' => $paidAmount]);
+            $booking->update(['booking_status' => 'cancelled', 'payment_status' => $paidAmount > 0 ? 'refund_pending' : $booking->payment_status, 'cancelled_at' => now()]);
             $this->afterCommitCancellation($booking->id, $cancellation->id);
         });
     }

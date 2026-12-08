@@ -82,4 +82,22 @@ class Booking extends Model
     {
         return $this->belongsTo(City::class, 'booking_city_id');
     }
+
+    public function amountPaid(): float
+    {
+        $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
+        $paidAmount = (float) $payments->where('payment_status', 'paid')->sum('amount');
+
+        if ($this->payment_status === 'refunded') {
+            $cancellations = $this->relationLoaded('cancellations') ? $this->cancellations : $this->cancellations()->get();
+            $paidAmount -= (float) $cancellations->where('cancellation_status', 'approved')->sum('refund_amount');
+        }
+
+        return max(0, round($paidAmount, 2));
+    }
+
+    public function amountRemaining(): float
+    {
+        return max(0, round((float) $this->total_amount - $this->amountPaid(), 2));
+    }
 }

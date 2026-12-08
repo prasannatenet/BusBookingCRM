@@ -111,7 +111,7 @@
                     <div class="checkout-price-row"><span>Bus seat fares</span><strong>₹{{ number_format($selectedBaseFare, 2) }}</strong></div>
                     <div class="checkout-price-row checkout-total"><span>Total journey fare</span><strong id="checkout-total" data-base-fare="{{ $baseTourFare }}">₹{{ number_format($baseTourFare, 2) }}</strong></div>
                     <div class="checkout-deposit"><span>Due now · {{ number_format($depositPercentage, 2) }}% online payment</span><strong id="checkout-deposit" data-percentage="{{ $depositPercentage }}">₹{{ number_format($depositAmount, 2) }}</strong></div>
-                    <div class="checkout-balance"><span>Remaining at the boading point</span><strong id="checkout-balance">₹{{ number_format(max(0, $baseTourFare - $depositAmount), 2) }}</strong></div>
+                    <div class="checkout-balance"><span>Remaining due by boarding</span><strong id="checkout-balance">₹{{ number_format(max(0, $baseTourFare - $depositAmount), 2) }}</strong></div>
                     <div class="checkout-payment-note"><i class="bi bi-credit-card-2-front"></i><span><strong>Online deposit required</strong><small>Pay this percentage of the full tour fare to book.</small></span></div>
                     <button class="checkout-submit" type="submit">Continue to payment <i class="bi bi-arrow-right"></i></button>
                     <p class="checkout-secure"><i class="bi bi-shield-check"></i> Your details are handled securely.</p>

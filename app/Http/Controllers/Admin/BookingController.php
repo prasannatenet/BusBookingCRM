@@ -7,6 +7,8 @@ use App\Models\Agent;
 use App\Models\Booking;
 use App\Models\Tour;
 use App\Services\BookingService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,14 +19,42 @@ class BookingController extends Controller
 
     public function index(Request $request): View
     {
-        $query = Booking::query()->with(['tour.bus', 'passengers', 'payments', 'agent'])->when($request->filled('search'), fn ($q) => $q->where(fn ($q) => $q->where('booking_reference', 'like', '%'.$request->search.'%')->orWhere('customer_name', 'like', '%'.$request->search.'%')->orWhere('customer_phone', 'like', '%'.$request->search.'%')))->when($request->filled('agent_id'), fn ($q) => $q->where('agent_id', $request->integer('agent_id')))->when($request->filled('tour_id'), fn ($q) => $q->where('tour_id', $request->integer('tour_id')))->when($request->filled('status'), fn ($q) => $q->where('booking_status', $request->status))->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->payment_status))->when($request->filled('date_from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))->when($request->filled('date_to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))->latest();
+        $applyBookingFilters = function (Builder|HasMany $query) use ($request): void {
+            $query->where(function (Builder $bookings): void {
+                $bookings->whereNotIn('booking_status', ['awaiting_payment', 'cancelled', 'expired'])
+                    ->orWhere(fn (Builder $agentBookings) => $agentBookings->whereIn('booking_status', ['awaiting_payment', 'awaiting_admin_confirmation'])->where('booking_source', 'agent'));
+            })
+                ->when($request->filled('search'), fn (Builder|HasMany $bookings) => $bookings->where(fn (Builder $bookings) => $bookings
+                    ->where('booking_reference', 'like', '%'.$request->string('search')->toString().'%')
+                    ->orWhere('customer_name', 'like', '%'.$request->string('search')->toString().'%')
+                    ->orWhere('customer_email', 'like', '%'.$request->string('search')->toString().'%')
+                    ->orWhere('customer_phone', 'like', '%'.$request->string('search')->toString().'%')))
+                ->when($request->filled('agent_id'), fn (Builder|HasMany $bookings) => $bookings->where('agent_id', $request->integer('agent_id')))
+                ->when($request->filled('status'), fn (Builder|HasMany $bookings) => $bookings->where('booking_status', $request->string('status')->toString()))
+                ->when($request->filled('payment_status'), fn (Builder|HasMany $bookings) => $bookings->where('payment_status', $request->string('payment_status')->toString()))
+                ->when($request->filled('date_from'), fn (Builder|HasMany $bookings) => $bookings->whereDate('created_at', '>=', $request->string('date_from')->toString()))
+                ->when($request->filled('date_to'), fn (Builder|HasMany $bookings) => $bookings->whereDate('created_at', '<=', $request->string('date_to')->toString()));
+        };
 
-        return view('admin.bookings.index', ['bookings' => $query->paginate(20)->withQueryString(), 'tours' => Tour::query()->orderByDesc('departure_date')->get(['id', 'tour_name']), 'statuses' => Booking::query()->distinct()->orderBy('booking_status')->pluck('booking_status'), 'agents' => Agent::query()->orderBy('full_name')->get(['id', 'full_name', 'agent_code'])]);
+        $startedAt = now();
+        $tours = Tour::query()->where('status', '!=', 'cancelled')
+            ->where(function (Builder $query) use ($startedAt): void {
+                $query->whereNotNull('actual_started_at')
+                    ->orWhereRaw('TIMESTAMP(departure_date, departure_time) > ?', [$startedAt->toDateTimeString()]);
+            })
+            ->with(['bus', 'seatInventories' => fn (HasMany $seats) => $seats->orderBy('deck_number')->orderBy('seat_number'), 'bookings' => function (HasMany $bookings) use ($applyBookingFilters): void {
+                $applyBookingFilters($bookings);
+                $bookings->with(['passengers', 'payments.paymentGateway', 'cancellations', 'agent', 'boardingPoint', 'droppingPoint'])->latest();
+            }])
+            ->when($request->filled('tour_id'), fn (Builder $query) => $query->whereKey($request->integer('tour_id')))
+            ->orderByDesc('departure_date')->orderByDesc('id')->paginate(10)->withQueryString();
+
+        return view('admin.bookings.index', ['tours' => $tours, 'tourOptions' => Tour::query()->orderByDesc('departure_date')->get(['id', 'tour_name']), 'statuses' => Booking::query()->distinct()->orderBy('booking_status')->pluck('booking_status'), 'paymentStatuses' => Booking::query()->distinct()->orderBy('payment_status')->pluck('payment_status'), 'agents' => Agent::query()->orderBy('full_name')->get(['id', 'full_name', 'agent_code'])]);
     }
 
     public function show(Booking $booking): View
     {
-        return view('admin.bookings.show', ['booking' => $booking->load(['tour.bus', 'passengers.seat', 'payments', 'cancellations', 'agent', 'creator', 'agentCommission'])]);
+        return view('admin.bookings.show', ['booking' => $booking->load(['tour.bus', 'passengers.seat', 'payments.paymentGateway', 'cancellations', 'agent', 'creator', 'agentCommission', 'boardingPoint', 'droppingPoint'])]);
     }
 
     public function create(): View
@@ -44,15 +74,30 @@ class BookingController extends Controller
         }
         $booking = $this->bookings->createBooking($tour, [...$data, 'passengers' => $passengers], $sessionKey, null, 'admin');
         $this->bookings->recordOfflinePayment($booking, 'cash');
+        $advanceAmount = (float) $booking->amount_due_at_booking;
 
-        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Offline booking created and confirmed.');
+        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Offline booking confirmed. Advance collected: '.$booking->currency.' '.number_format($advanceAmount, 2).'. Remaining balance: '.$booking->currency.' '.number_format(max(0, (float) $booking->total_amount - $advanceAmount), 2).'.');
     }
 
     public function action(Request $request, Booking $booking): RedirectResponse
     {
-        $data = $request->validate(['action' => ['required', 'in:record_cash,approve_cancellation,deny_cancellation,confirm_refund,complete'], 'reason' => ['nullable', 'string', 'max:1000'], 'admin_notes' => ['nullable', 'string', 'max:2000']]);
+        $data = $request->validate([
+            'action' => ['required', 'in:record_cash,confirm_agent_deposit,confirm_remaining,approve_cancellation,deny_cancellation,confirm_refund,complete'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+            'admin_notes' => ['nullable', 'string', 'max:2000'],
+            'payment_method' => ['required_if:action,confirm_remaining', 'nullable', 'in:cash,upi,bank_transfer,other'],
+            'transaction_id' => ['nullable', 'string', 'max:255', 'unique:booking_payments,transaction_id'],
+        ]);
         if ($data['action'] === 'record_cash') {
             $this->bookings->recordOfflinePayment($booking, 'cash');
+        } elseif ($data['action'] === 'confirm_agent_deposit') {
+            $amount = $this->bookings->confirmAgentDepositPayment($booking);
+
+            return back()->with('success', 'Agent deposit of '.$booking->currency.' '.number_format($amount, 2).' confirmed. Booking is now confirmed.');
+        } elseif ($data['action'] === 'confirm_remaining') {
+            $amount = $this->bookings->recordRemainingBalancePayment($booking, $data['payment_method'], $data['transaction_id'] ?? null);
+
+            return back()->with('success', 'Remaining payment of '.$booking->currency.' '.number_format($amount, 2).' recorded as received.');
         } elseif ($data['action'] === 'approve_cancellation') {
             $this->bookings->approveCancellation($booking, $data['admin_notes'] ?? null);
         } elseif ($data['action'] === 'deny_cancellation') {
